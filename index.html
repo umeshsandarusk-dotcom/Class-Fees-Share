@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Class Fees</title>
+<link rel="apple-touch-icon" href="cfs-emerald-180.png">
+<link rel="icon" type="image/png" href="cfs-emerald-192.png">
+<meta property="og:title" content="Class Fees">
+<meta property="og:description" content="Class fees, attendance and reminders for teachers">
+<meta property="og:image" content="https://kasunxumesh-spec.github.io/Class-Fees-Share/cfs-emerald-512.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="cfs-emerald-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Class Fees">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a2e22">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(circle at 30% 20%,#1f6b4f,#07241b 70%);color:#fff;font-family:-apple-system,'SF Pro Display','Segoe UI',Roboto,sans-serif;text-align:center}
+  .c{max-width:380px;width:100%}
+  img.i{width:128px;height:128px;border-radius:30px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+  h1{margin:18px 0 4px;font-size:30px}
+  p{margin:6px 0 18px;opacity:.92;line-height:1.55}
+  a.b{display:block;background:#fff;color:#0a5a3a;font-weight:800;text-decoration:none;padding:15px;border-radius:16px;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .g{margin-top:22px;background:rgba(255,255,255,.18);border-radius:16px;padding:14px;text-align:left;font-size:14px;line-height:1.7}
+  .g b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="c">
+  <img class="i" src="cfs-emerald-512.png" alt="">
+  <h1>Class Fees</h1>
+  <p>පන්ති ගාස්තු, ගෙවීම් සහ පැමිණීම. Class fees, payments and attendance.</p>
+  <a class="b" id="go" href="#">Open the app</a>
+  <div class="g" id="guide">
+    <b>📲 iPhone: Home Screen එකට icon එක දාන්න</b>
+    1. Safari එකේ පහළ <b style="display:inline">Share</b> බොත්තම ඔබන්න<br>
+    2. <b style="display:inline">Add to Home Screen</b> තෝරන්න<br>
+    3. ඊට පස්සේ Home Screen එකේ ඒ icon එකෙන් app එක open කරන්න
+  </div>
+</div>
+<script>
+/* >>> PUT THE LINK OF YOUR SHARE WEB APP HERE (it ends with /exec) <<< */
+var EXEC_URL = '';
+var go = document.getElementById('go');
+if (!EXEC_URL) { go.textContent = 'Link not set yet'; go.removeAttribute('href'); }
+else {
+  go.href = EXEC_URL;
+  // opened from the Home Screen icon: go straight into the app
+  if (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) location.replace(EXEC_URL);
+}
+</script>
+</body>
+</html>
