@@ -2652,12 +2652,19 @@ function teacherWa() { return (currentData && currentData.teacherWa) || (SHARE ?
 let anaLate = [];
 const WA_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5A9.5 9.5 0 0 0 3.8 16.8L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z"/><path d="M8.6 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.2 0 .4-.1.6l-.6.7c.7 1.3 1.8 2.3 3.1 3l.7-.8c.2-.2.4-.2.6-.1l1.9.9c.3.1.4.3.4.5 0 .6-.3 1.5-1.2 1.9-.8.4-1.8.4-2.8 0-2.2-.8-4-2.6-4.9-4.8-.4-1-.4-2 0-2.8.4-.6.9-1 1.4-1z" fill="#fff" stroke="none"/></svg>';
 // A neat WhatsApp message for one student: the last 3 months only
+const WT_DEF = {
+  title: '📚 *පන්ති ගාස්තු මතක් කිරීම*',
+  close: 'කරුණාකර ඊළඟ පන්තියට එද්දි ගාස්තුව ගෙවන්න. ස්තූතියි! 🙏',
+  general: '📚 *පන්ති ගාස්තු මතක් කිරීම*\n\nආදරණීය මාපිය මහත්ම/මහත්මියනි,\nඔබේ දරුවාගේ මෙම මාසයේ පන්ති ගාස්තුව තවම ලැබී නැත. කරුණාකර ගෙවා ගන්න.\nගෙවා ඇත්නම් මෙම පණිවිඩය නොසලකා හරින්න.\n\nස්තූතියි. 🙏'
+};
+function wtAll() { try { return JSON.parse(storeGet('cf_wa_tpl') || '{}') || {}; } catch (e) { return {}; } }
+function wt(k) { const o = wtAll(); return (o[k] != null && String(o[k]).trim() !== '') ? o[k] : (k === 'invite' ? null : WT_DEF[k]); }
 function reminderText(r) {
   const s = r.s, cur = Math.max(0, Math.min(NM() - 1, pNowRaw()));
   let from = Math.max(0, cur - 2);
   for (let m = 0; m < from; m++) if (r.charge[m] && !(s.amounts[m] > 0 && s.amounts[m] >= s.fee)) { from = m; break; }
   const L = [];
-  L.push('📚 *පන්ති ගාස්තු මතක් කිරීම*');
+  L.push(wt('title'));
   L.push('');
   L.push('👤 *නම:* ' + s.name);
   L.push('🏫 *පන්තිය:* ' + (s.grade || '-'));
@@ -2687,7 +2694,7 @@ function reminderText(r) {
   L.push('🔴 *ගෙවිය යුතු මුළු මුදල: LKR ' + money2(toPay) + '*');
   L.push('━━━━━━━━━━━━━━');
   L.push('');
-  L.push('කරුණාකර ඊළඟ පන්තියට එද්දි ගාස්තුව ගෙවන්න. ස්තූතියි! 🙏');
+  L.push(wt('close'));
   return L.join('\n');
 }
 function waPhone(p) {
@@ -2719,12 +2726,39 @@ function sendReminder(row, openWa) {
     toast(openWa ? (ph ? '✔ Message ready in WhatsApp' : '✔ Message copied. Paste it in WhatsApp.') : '✔ Message copied · ' + r.s.name, 'ok');
   });
 }
+function wtOpen() {
+  let ov = document.getElementById('wtOv');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'wtOv'; ov.className = 'overlay'; ov.onclick = function (e) { if (e.target === ov) wtClose(); }; document.body.appendChild(ov); }
+  const st = 'width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-family:inherit;font-size:14px;line-height:1.45';
+  const f = function (id, lb, val, rows, hint) { return '<label class="lbl2" style="display:block;margin:12px 0 3px">' + lb + '</label>' + (hint ? '<div class="hint" style="margin:0 2px 4px">' + hint + '</div>' : '') + '<textarea id="' + id + '" rows="' + rows + '" style="' + st + '">' + esc(val) + '</textarea>'; };
+  ov.innerHTML = '<div class="dialog" style="max-height:88vh;overflow:auto;text-align:left;background:var(--surface);padding:18px;border-radius:18px;width:92%;max-width:440px;border:1px solid var(--border)"><h3 style="margin:0 0 4px">✏️ WhatsApp messages</h3>' +
+    '<div class="hint" style="margin:0 2px">Change the words the app sends. The student details and the money numbers in the middle of the reminder are added by the app.</div>' +
+    f('wtTitle', '1. Reminder: first line', wt('title'), 2) + f('wtClose', '2. Reminder: last line', wt('close'), 2) +
+    f('wtGen', '3. General message (no names)', wt('general'), 7) +
+    (SHARE ? f('wtInv', '4. Invite message (when you share the app)', wt('invite') || shareMsgDef('{link}'), 11, 'Keep {link} where the web address should go.') : '') +
+    '<button class="btn" style="width:100%;margin-top:14px" onclick="wtSave()">💾 Save</button>' +
+    '<button class="abtn" style="margin-top:8px" onclick="wtReset()">↩ Back to the original messages</button>' +
+    '<button class="abtn" style="margin-top:4px;font-weight:500;color:var(--muted)" onclick="wtClose()">Close</button></div>';
+  ov.classList.add('show'); ov.style.display = 'flex';
+}
+function wtClose() { const ov = document.getElementById('wtOv'); if (ov) { ov.classList.remove('show'); ov.style.display = 'none'; } }
+function wtSave() {
+  const g = function (i) { const e = document.getElementById(i); return e ? e.value : ''; }, o = {};
+  [['title', 'wtTitle'], ['close', 'wtClose'], ['general', 'wtGen'], ['invite', 'wtInv']].forEach(function (p) {
+    const v = g(p[1]).trim(); if (!v) return;
+    if (p[0] === 'invite' && v === shareMsgDef('{link}').trim()) return;
+    if (p[0] !== 'invite' && v === WT_DEF[p[0]]) return;
+    o[p[0]] = v;
+  });
+  storeSet('cf_wa_tpl', JSON.stringify(o)); wtClose(); toast('✔ Messages saved', 'ok');
+}
+function wtReset() { storeSet('cf_wa_tpl', '{}'); wtClose(); toast('✔ Original messages are back', 'ok'); }
 function copyGeneralMsg() {
   if (!needFeat('whatsapp', 'WhatsApp reminders')) return;
-  const txt = '📚 *පන්ති ගාස්තු මතක් කිරීම*\n\nආදරණීය මාපිය මහත්ම/මහත්මියනි,\nඔබේ දරුවාගේ මෙම මාසයේ පන්ති ගාස්තුව තවම ලැබී නැත. කරුණාකර ගෙවා ගන්න.\nගෙවා ඇත්නම් මෙම පණිවිඩය නොසලකා හරින්න.\n\nස්තූතියි. 🙏';
+  const txt = wt('general');
   copyText(txt, function () { toast('✔ General message copied (no names). Paste it in a WhatsApp group or list.', 'ok'); });
 }
-function genMsgBtn() { return '<button class="sbtn" style="width:100%;margin:8px 0 0;justify-content:center;padding:12px" onclick="copyGeneralMsg()">📋 ' + (ANA_LANG === 'si' ? 'පොදු පණිවිඩය copy කරන්න (නම් නැතුව)' : 'Copy a general message (no names)') + '</button><div class="hint" style="margin:4px 2px 0">' + (ANA_LANG === 'si' ? 'කාටත් පොදු පණිවිඩයක්. WhatsApp group එකකට හෝ broadcast list එකකට දාන්න.' : 'One message for everyone, with no names or amounts. Send it to a WhatsApp group or broadcast list.') + '</div>'; }
+function genMsgBtn() { return '<button class="sbtn" style="width:100%;margin:8px 0 0;justify-content:center;padding:12px" onclick="wtOpen()">✏️ Edit WhatsApp messages</button>' + '<button class="sbtn" style="width:100%;margin:8px 0 0;justify-content:center;padding:12px" onclick="copyGeneralMsg()">📋 ' + (ANA_LANG === 'si' ? 'පොදු පණිවිඩය copy කරන්න (නම් නැතුව)' : 'Copy a general message (no names)') + '</button><div class="hint" style="margin:4px 2px 0">' + (ANA_LANG === 'si' ? 'කාටත් පොදු පණිවිඩයක්. WhatsApp group එකකට හෝ broadcast list එකකට දාන්න.' : 'One message for everyone, with no names or amounts. Send it to a WhatsApp group or broadcast list.') + '</div>'; }
 function copyReminders(openWa) {
   if (!needFeat('whatsapp', 'WhatsApp reminders')) return;
   if (!anaLate.length) return;
@@ -4799,7 +4833,7 @@ function aboutAcctHtml() {
     '<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="acMonth" class="vsel">' + monthNameOpts() + '</select><select id="acYear" class="vsel">' + yearOpts() + '</select></div>' +
     '<input id="acPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);margin-top:8px">' +
     '<button class="abtn" onclick="acPeriod()">Batch එක මාරු කරන්න</button>' +
-    '<h4>📥 ඔයාගේ දත්ත download කරන්න</h4><button class="abtn" onclick="cfExport()">Excel / CSV ගොනු බාගන්න</button><button class="abtn" onclick="cfLogout()" style="margin-top:14px">🚪 Log out</button>';
+    '<h4>📥 ඔයාගේ දත්ත (Backup)</h4><button class="abtn" onclick="cfExport()">📊 Sheet එකක් විදිහට බලන්න · Excel · PDF</button><button class="abtn" onclick="cfTour()" style="margin-top:14px">🧭 App tour</button><button class="abtn" onclick="cfLogout()">🚪 Log out</button>';
 }
 function monthNameOpts() { return MONTH_LONG.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (i === new Date().getMonth() ? ' selected' : '') + '>' + m + '</option>'; }).join(''); }
 function yearOpts() { const y = new Date().getFullYear(); let o = ''; for (let i = y - 1; i <= y + 2; i++) o += '<option' + (i === y ? ' selected' : '') + '>' + i + '</option>'; return o; }
@@ -5428,7 +5462,7 @@ function admPlansHtml() {
     '<div class="card"><h3>🏦 Bank details</h3>' + f('sBank', 'Bank', B.bank) + f('sBName', 'Account name', B.name) + f('sBNum', 'Account number', B.number) + f('sBBr', 'Branch', B.branch) + ta('sBNote', 'Note shown to the buyer', B.note) + '</div>' +
     '<div class="card"><h3>⭐ Plans</h3><div class="hint" style="margin:0 2px">Everything here is shown to people in the subscription window. Put one feature on each line.</div>' +
     S.plans.map(function (p, i) {
-      return '<div class="dupitem"><h4>Plan ' + (i + 1) + '</h4>' + f('pN' + i, 'Name', p.name) + '<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + '<div>' + f('pP' + i, 'Price', p.price, 'number') + '</div><div>' + f('pD' + i, 'Days', p.days, 'number') + '</div></div>' +
+      return '<div class="dupitem"><h4>Plan ' + (i + 1) + '</h4>' + f('pN' + i, 'Name', p.name) + '<div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + '<div>' + f('pP' + i, 'Price', p.price, 'number') + '</div><div>' + f('pD' + i, 'Days', p.days, 'number') + '<div style="display:flex;gap:6px;margin-top:6px">' + [['Monthly', 30], ['3 months', 90], ['6 months', 180], ['Yearly', 365]].map(function (d) { return '<button type="button" class="chip" style="flex:1" onclick="document.getElementById(\'pD' + i + '\').value=' + d[1] + '">' + d[0] + '</button>'; }).join('') + '</div></div></div>' +
         ta('pF' + i, 'Features (one per line)', (p.features || []).join('\n'), 5) + '<input type="hidden" id="pI' + i + '" value="' + esc(p.id) + '"><button class="abtn" style="color:var(--danger)" onclick="admPlanDel(' + i + ')">🗑 Remove this plan</button></div>';
     }).join('') + '<button class="abtn" onclick="admPlanAdd()">＋ Add a plan</button></div>' +
     '<div class="card"><h3>🔔 Subscription window</h3>' + f('sTitle', 'Title', S.popupTitle) + ta('sBody', 'Message', S.popupBody, 3) +
@@ -5672,7 +5706,7 @@ function featureCompareHtml() {
   const S = ST && ST.settings; if (!S || !S.features) return '';
   const ck = function (v) { return v ? '<span style="color:var(--paid)">✔</span>' : '<span style="color:var(--muted)">✕</span>'; };
   let h = '<div class="ftable"><div class="fh"><span>Feature</span><span>Free</span><span>Premium</span></div>';
-  h += '<div class="fr"><span>Students</span><span>' + (S.unpaidLimit > 0 ? 'up to ' + S.unpaidLimit : '—') + '</span><span>no limit</span></div>';
+  h += '<div class="fr"><span>Students</span><span>' + (S.unpaidLimit > 0 ? 'up to ' + S.unpaidLimit : '—') + '</span><span>' + (S.premiumLimit > 0 ? 'up to ' + S.premiumLimit : 'no limit') + '</span></div>';
   S.features.forEach(function (f) { h += '<div class="fr"><span>' + esc(f.label) + '</span><span>' + ck(f.free) + '</span><span>' + ck(f.premium) + '</span></div>'; });
   return h + '</div>';
 }
@@ -5725,24 +5759,23 @@ function madeFoot() {
 }
 
 /* ---- Share (attractive) ---- */
-function shareMsg(u) {
-  return '✨ *Class Fees* ✨\n' +
-    '📚 පන්ති ගාස්තු, ගෙවීම් සහ පැමිණීම එක app එකක!\n\n' +
+function shareMsg(u) { const c = wt('invite'); return c ? c.replace(/\{link\}/g, u) : shareMsgDef(u); }
+function shareMsgDef(u) {
+  return '✨ *Class Fees*\n' +
+    'පන්ති ගාස්තු, ගෙවීම් සහ පැමිණීම එක app එකක 📚\n\n' +
     '💰 කවුද ගෙව්වේ, කවුද නැත්තේ එක බැල්මකින්\n' +
-    '✅ දවසෙන් දවස attendance, මාසෙන් මාස විශ්ලේෂණය\n' +
     '📲 ළමයින්ට WhatsApp reminder එක ක්ෂණයෙන්\n' +
-    '🔒 ඔයාගේ දත්ත ඔයාගේම Google Sheet එකේ, PIN එකකින් ආරක්ෂිතයි\n\n' +
-    '👉 මෙතනින් පටන් ගන්න:\n' + u + '\n\n' +
-    '1️⃣ Link එක open කරලා Google account එකෙන් Allow කරන්න (Google hasn\'t verified කිව්වොත්: Advanced → Go to Class Fees)\n' +
-    '2️⃣ නම, WhatsApp, email, PIN (ඉලක්කම් 4) දීලා request එක යවන්න\n' +
-    '3️⃣ අනුමත වුණාම ඔයාගේම Sheet එක හැදිලා app එක open වෙනවා 🎉\n\n' +
-    '📱 iPhone: Safari → Share → Add to Home Screen';
+    '🔒 ඔයාගේ දත්ත ආරක්ෂිතයි, PIN එකකින් lock කරන්න පුළුවන්\n\n' +
+    '👉 ' + u + '\n\n' +
+    '1️⃣ Link එක open කරලා "Create account" (email + password)\n' +
+    '2️⃣ විස්තර දීලා request එක යවන්න, අනුමත වුණාම පටන් ගන්න 🎉\n\n' +
+    '📱 iPhone: Safari → Share → Add to Home Screen\n' +
+    '📱 Android: Chrome ⋮ → Add to Home screen';
 }
 function aboutShareHtml() {
   const u = shareUrl();
   let h = '<div class="sharecard"><div class="sc-ic">✨</div><b>Class Fees</b><small>' + (LANG === 'si' ? 'සහෝදර ගුරුවරයෙකුට / ගුරුවරියකට ඉතා පහසුවෙන් යවන්න' : 'Invite another teacher in one tap') + '</small></div>' +
-    '<p>' + (LANG === 'si' ? 'යන්නේ <b>හිස් app එක</b> විතරයි. ඔයාගේ ළමයි, ගෙවීම්, Sheet එකේ කිසිම දෙයක් යන්නේ නැහැ. අලුත් කෙනා Register වුණාම owner අනුමත කළාම එයාගේම Google Drive එකේ Sheet එකක් හැදෙනවා.' :
-      'Only the <b>blank app</b> is sent. Nothing of your students, payments or Sheet goes with it. The new person registers; when the owner approves, their own Sheet is created in their own Google Drive.') + '</p>';
+    '<p>' + (LANG === 'si' ? 'යන්නේ <b>හිස් app එක</b> විතරයි. ඔයාගේ ළමයි, ගෙවීම් කිසිවක් යන්නේ නැහැ. අලුත් කෙනා account එකක් හදලා register වෙනවා; owner අනුමත කළාම පටන් ගන්න පුළුවන්.' : 'Only the <b>blank app</b> is sent. None of your students or payments go with it. The new person creates an account and registers; once the owner approves, they can start.') + '</p>';
   if (!u) {
     h += '<div class="hint" style="margin:8px 2px">Paste the web app link (script.google.com/…/exec) once and Save.</div>' +
       '<input id="shUrl" type="text" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)">' +
@@ -5803,6 +5836,7 @@ function aboutTiles(raw) {
   const T = [];
   if (SHARE && ST) T.push({ id: 'subs', ic: '⭐', ti: 'Subscription', sub: 'Plans and Premium', html: subTileHtml() });
   T.push({ id: 'lang', ic: '🌐', ti: 'Language', sub: 'English · සිංහල', html: langHtml() });
+  T.push({ id: 'wtx', ic: '✏️', ti: 'WhatsApp messages', sub: 'Change the words we send', html: '<p>The reminder, the general message' + (SHARE ? ' and the invite message' : '') + ' can be changed to your own words.</p><button class="abtn pri" onclick="wtOpen()">✏️ Edit WhatsApp messages</button>' });
   T.push({ id: 'lj', ic: '🎁', ti: 'New joiners free', sub: LATE_JOIN ? 'ON · last ' + LATE_JOIN + ' week(s)' : 'Off', html: lateJoinHtml() });
   T.push({ id: 'wa', ic: '📲', ti: 'Teacher WhatsApp', sub: 'Number වෙනස් කරන්න', html: teacherWaHtml() });
   T.push({ id: 'bk', ic: '💾', ti: 'Backups', sub: 'History · PDF print', html: backupsHtml() });
@@ -5842,8 +5876,9 @@ function aboutOpen(id) {
 function admFeaturesHtml() {
   const S = AD.settings, inp = 'width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)';
   return '<div class="card"><h3>🎁 Free for everyone</h3><label class="agree" style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px"><input type="checkbox" id="fAll"' + (S.freeAll ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><span>Turn the paywall OFF: every feature open and no student limit for everybody. (A person can also be made free one by one in People.)</span></label></div>' +
-    '<div class="card"><h3>👥 Student limit</h3><div class="hint" style="margin:0 2px 6px">How many students a person who has not paid can add. 0 = they cannot add any. Premium and free-gift people have no limit.</div>' +
-    '<input id="fLimit" type="number" min="0" value="' + esc(S.unpaidLimit) + '" style="' + inp + '"></div>' +
+    '<div class="card"><h3>👥 Student limit</h3><div class="hint" style="margin:0 2px 6px">How many students a person who has not paid can add. 0 = they cannot add any. Free-gift people have no limit. Premium people have the limit set below.</div>' +
+    '<label class="lbl2" style="display:block;margin:6px 0 3px">Free people: students allowed</label><input id="fLimit" type="number" min="0" value="' + esc(S.unpaidLimit) + '" style="' + inp + '">' +
+    '<label class="lbl2" style="display:block;margin:10px 0 3px">Premium people: students allowed (0 = no limit)</label><input id="fPLimit" type="number" min="0" value="' + esc(S.premiumLimit || 0) + '" style="' + inp + '"></div>' +
     '<div class="card"><h3>🔓 Features: Free and Premium</h3><div class="hint" style="margin:0 2px 8px">Tick what each group may use. A feature that is not ticked for a group shows the Premium window when they try it.</div>' +
     '<div class="ftable edit"><div class="fh"><span>Feature</span><span>Free</span><span>Premium</span></div>' +
     S.features.map(function (f, i) { return '<div class="fr"><span>' + esc(f.label) + '</span><span><input type="checkbox" id="ff' + i + '"' + (f.free ? ' checked' : '') + '></span><span><input type="checkbox" id="fp' + i + '"' + (f.premium ? ' checked' : '') + '></span></div>'; }).join('') + '</div></div>' +
@@ -5854,7 +5889,7 @@ function admFeaturesHtml() {
 function admSaveFeatures() {
   const g = function (id) { return document.getElementById(id); };
   const feats = AD.settings.features.map(function (f, i) { return { id: f.id, label: f.label, free: g('ff' + i).checked, premium: g('fp' + i).checked }; });
-  admCall('admSaveSettings', [{ freeAll: g('fAll').checked, unpaidLimit: g('fLimit').value, features: feats, app: { defaultFee: g('aFee').value, freeWeeks: g('aWeeks').value } }], function () { toast('✔ Saved', 'ok'); });
+  admCall('admSaveSettings', [{ freeAll: g('fAll').checked, unpaidLimit: g('fLimit').value, premiumLimit: g('fPLimit').value, features: feats, app: { defaultFee: g('aFee').value, freeWeeks: g('aWeeks').value } }], function () { toast('✔ Saved', 'ok'); });
 }
 let MB_PHOTO = null;
 function admMadeHtml() {
