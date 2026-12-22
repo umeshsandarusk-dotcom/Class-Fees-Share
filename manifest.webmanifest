@@ -1,23 +1,14 @@
 {
   "name": "Class Fees",
   "short_name": "Class Fees",
-  "start_url": "/Class-Fees-Share/",
-  "scope": "/Class-Fees-Share/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0a2e22",
   "theme_color": "#0a2e22",
   "icons": [
-    {
-      "src": "cfs-emerald-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "cfs-emerald-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "id": "/Class-Fees-Share/"
+    { "src": "cfs-emerald-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "cfs-emerald-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }
