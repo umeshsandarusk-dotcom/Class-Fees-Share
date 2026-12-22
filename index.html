@@ -4805,7 +4805,7 @@ function aboutRespHtml() {
     '<li>App එක හදපු කෙනා දත්ත නැති වීම්, වැරදි ගණන්, ඒ නිසා වෙන පාඩු වලට වග කියන්නේ නැහැ.</li>' +
     '<li>Google Sheet එකේ තියෙන Backup tabs සහ Google Drive එකේ version history පාවිච්චි කරලා පරණ දත්ත ආපහු ගන්න පුළුවන්.</li></ul>';
 }
-function shareUrl() { return (currentData && currentData.shareUrl) || storeGet('cf_share_url') || (SHARE ? 'https://kasunxumesh-spec.github.io/Class-Fees-Share/' : ''); }
+function shareUrl() { return location.origin + location.pathname.replace(/[^\/]*$/, ''); }
 function saveShareUrl() {
   const v = (document.getElementById('shUrl').value || '').trim();
   if (!/^https:\/\/[^\s]+\.[^\s]+/.test(v)) { alert('That is not a link. It should start with https://'); return; }
